@@ -1,5 +1,6 @@
 
-Проект ML/DLOps.
-Данные: Inside Airbnb.
+Проект ML/DLOps
+
+Данные: Inside Airbnb
 
 
