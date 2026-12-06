@@ -1,15 +1,14 @@
-# Airbnb MLOps — предсказание цены объявления
+# Airbnb MLOps
 
-Курсовой проект ML/DLOps (ДЗ1). Данные: Inside Airbnb (Лондон), подготовленный CSV в Yandex Object Storage.
+Проект ML/DLOps (ДЗ1). Данные: Inside Airbnb (Лондон).
 
 ## Задача
 
-Регрессия: предсказать цену за ночь (`price`) по характеристикам объявления.
-Модель обучается на `log1p(price)`, предсказания и метрики — в исходной шкале цены.
+Регрессия: предсказать цену за ночь.
 
 ## Данные
 
-`s3://mlops26-course-bucket/prepared/listings.csv` — 20 151 строка, 13 колонок, 3 снапшота (2026-03, 06, 09), 8 986 уникальных объявлений.
+`s3://mlops26-course-bucket/prepared/listings.csv` 
 
 | Колонка | Тип | Использование |
 |---|---|---|
@@ -24,30 +23,13 @@
 | `room_type` | str, 4 значения | категориальный признак |
 | `price` | float | целевая (оставлены цены 10–2000) |
 
-Train/test делится по `listing_id` (`GroupShuffleSplit`, 80/20), чтобы одно объявление из разных снапшотов не попадало в обе части.
 
-## Структура
-
-```
-src/config.py              настройки из переменных окружения
-src/data.py                загрузка из S3 (boto3), очистка, split, метрики
-src/pipeline.py            build_pipeline: ColumnTransformer + HistGradientBoosting (log1p цены)
-src/train.py               batch-обучение: S3 -> fit -> метрики -> pickle в MODEL_PATH
-api/main.py                FastAPI: GET /health, POST /predict
-notebooks/01_training.ipynb  обучение с ручными преобразованиями и метрики на test
-notebooks/02_pipeline.ipynb  Pipeline + ColumnTransformer, сохранение и загрузка model.pkl
-Dockerfile.train           образ обучения
-Dockerfile.api             образ API
-compose.yaml               train -> api через общий том models
-requirements.txt           зависимости (версии зафиксированы)
-requirements-dev.txt       + Jupyter для ноутбуков
-```
 
 ## Модель и метрики
 
-Пайплайн: числовые признаки — `SimpleImputer(median)` + `StandardScaler`, категориальные — `SimpleImputer(constant)` + `OneHotEncoder(handle_unknown="ignore")`, модель — `HistGradientBoostingRegressor` внутри `TransformedTargetRegressor(log1p / expm1)`, поэтому `predict` сразу возвращает цену.
+Пайплайн: числовые признаки: `SimpleImputer(median)` + `StandardScaler`, категориальные: `SimpleImputer(constant)` + `OneHotEncoder(handle_unknown="ignore")`, модель:  `HistGradientBoostingRegressor` внутри `TransformedTargetRegressor(log1p / expm1)`.
 
-| Метрика (test, 4 023 строки) | Модель | Бейзлайн (медиана train) |
+| Метрика  | Модель | Бейзлайн  |
 |---|---|---|
 | MAE | 64.47 | 119.82 |
 | RMSE | 118.21 | 191.01 |
@@ -55,7 +37,7 @@ requirements-dev.txt       + Jupyter для ноутбуков
 
 ## Настройка S3
 
-Скопируйте `.env.example` в `.env` и впишите ключи. `.env` в `.gitignore` и `.dockerignore`, ключи нигде в коде не хранятся.
+Скопировать `.env.example` в `.env` и вписать ключи. `.env` в `.gitignore` и `.dockerignore`.
 
 | Переменная | Значение по умолчанию |
 |---|---|
@@ -89,34 +71,5 @@ uvicorn api.main:app --port 8000
 docker compose up --build
 ```
 
-Сначала запускается `train`: читает данные из S3 (ключи из `.env` через `env_file`), обучает пайплайн и пишет `/models/model.pkl` в том `models`, затем завершается с кодом 0. После этого стартует `api` (`depends_on: condition: service_completed_successfully`), загружает модель из того же тома и слушает порт 8000. Документация Swagger: http://localhost:8000/docs.
-
-## Пример запроса к /predict
-
-curl:
-
-```bash
-curl -X POST http://localhost:8000/predict   -H "Content-Type: application/json"   -d '{"latitude": 51.5111, "longitude": -0.19825, "accommodates": 2, "bathrooms": 1.0, "bedrooms": 1.0, "beds": 1.0, "minimum_nights": 3, "neighbourhood_cleansed": "Kensington and Chelsea", "property_type": "Entire rental unit", "room_type": "Entire home/apt"}'
-```
-
-PowerShell:
-
-```powershell
-$body = @{
-  latitude = 51.5111; longitude = -0.19825; accommodates = 2
-  bathrooms = 1.0; bedrooms = 1.0; beds = 1.0; minimum_nights = 3
-  neighbourhood_cleansed = "Kensington and Chelsea"
-  property_type = "Entire rental unit"; room_type = "Entire home/apt"
-} | ConvertTo-Json
-Invoke-RestMethod -Method Post -Uri http://localhost:8000/predict -ContentType "application/json" -Body $body
-```
-
-Ответ:
-
-```json
-{"price": 210.1}
-```
-
-`bathrooms`, `bedrooms`, `beds`, `minimum_nights` можно не передавать (заполнятся медианой); неизвестные районы и типы жилья обрабатываются (`handle_unknown="ignore"`). `room_type` — одно из `Entire home/apt`, `Private room`, `Shared room`, `Hotel room`.
 
 Проверка состояния: `GET http://localhost:8000/health` → `{"status": "ok", "model_loaded": true}`.
