@@ -1,4 +1,3 @@
-"""FastAPI-сервис предсказания цены объявления Airbnb."""
 import os
 import pickle
 from contextlib import asynccontextmanager
@@ -53,6 +52,5 @@ def predict(listing: Listing) -> Prediction:
     if model is None:
         raise HTTPException(status_code=503, detail="Модель не загружена")
     X = pd.DataFrame([listing.model_dump()])
-    # пайплайн обучен на log1p(price) и сам возвращает цену в исходной шкале
     price = float(model.predict(X)[0])
     return Prediction(price=round(price, 2))
