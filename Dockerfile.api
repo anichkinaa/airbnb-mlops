@@ -8,7 +8,6 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# src нужен для импорта при распаковке pickle-пайплайна
 COPY src/ src/
 COPY api/ api/
 
