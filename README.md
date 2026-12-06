@@ -54,7 +54,7 @@
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
+pip install -r requirements.txt
 copy .env.example .env   # и заполнить ключи
 jupyter nbconvert --to notebook --execute --inplace notebooks/01_training.ipynb
 jupyter nbconvert --to notebook --execute --inplace notebooks/02_pipeline.ipynb

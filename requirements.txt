@@ -6,3 +6,7 @@ python-dotenv==1.2.4
 fastapi==0.165.2
 uvicorn==0.55.0
 pydantic==2.14.4
+jupyter==1.1.1
+nbconvert==7.17.2
+ipykernel==7.4.0
+httpx==0.29.0
