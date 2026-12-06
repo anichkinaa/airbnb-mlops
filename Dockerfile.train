@@ -10,5 +10,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ src/
 
-# ключи S3 передаются только через окружение (env_file: .env в compose)
 CMD ["python", "-m", "src.train"]
