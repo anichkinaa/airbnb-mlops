@@ -34,11 +34,15 @@ def build_preprocessor() -> ColumnTransformer:
     )
 
 
-def build_pipeline(random_state: int = 42) -> Pipeline:
+DEFAULT_MODEL_PARAMS = {"max_iter": 500, "learning_rate": 0.05}
+
+
+def build_pipeline(random_state: int = 42, **model_params) -> Pipeline:
+    """model_params переопределяют гиперпараметры HistGradientBoostingRegressor
+    (по умолчанию DEFAULT_MODEL_PARAMS, как в ДЗ1)."""
+    params = {**DEFAULT_MODEL_PARAMS, **model_params}
     regressor = TransformedTargetRegressor(
-        regressor=HistGradientBoostingRegressor(
-            max_iter=500, learning_rate=0.05, random_state=random_state
-        ),
+        regressor=HistGradientBoostingRegressor(random_state=random_state, **params),
         func=np.log1p,
         inverse_func=np.expm1,
     )

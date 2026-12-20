@@ -1,0 +1,6 @@
+# Зависимости ДЗ2 (MLflow, Streamlit, тесты). Docker-образы ставят только requirements.txt.
+-r requirements.txt
+mlflow==3.18.2
+streamlit==1.68.0
+plotly==7.2.0
+pytest==9.2.0
